@@ -87,6 +87,8 @@ button:disabled{opacity:.55;cursor:not-allowed}.actions{display:flex;gap:10px;fl
     <div class="card" style="margin:18px 0 20px;background:#fbfdfc;box-shadow:none">
       <h2>إضافة طلب يدويًا</h2>
       <form id="addRequestForm">
+        <label for="newFullName">الاسم</label>
+        <input id="newFullName" type="text" maxlength="200" required placeholder="أدخل الاسم">
         <label for="newServiceCode">رمز الخدمة</label>
         <div class="service-code-field" dir="ltr">
           <span class="service-code-prefix" aria-label="بادئة رمز الخدمة">GSL</span>
@@ -100,17 +102,6 @@ button:disabled{opacity:.55;cursor:not-allowed}.actions{display:flex;gap:10px;fl
                maxlength="10" pattern="[0-9]{10}" required placeholder="أدخل رقم الهوية أو الإقامة"
                aria-describedby="identityNumberCount">
         <div id="identityNumberCount" class="muted" aria-live="polite">0 / 10 أرقام</div>
-        <label for="newFullName">الاسم</label>
-        <input id="newFullName" type="text" maxlength="200" required placeholder="أدخل الاسم">
-        <label for="newReportIssueDateText">تاريخ إصدار التقرير</label>
-        <div class="date-entry" dir="ltr">
-          <button class="date-picker-button" type="button" data-date-picker="newReportIssueDate" aria-label="فتح التقويم">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v4M17 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2Z"/></svg>
-          </button>
-          <input id="newReportIssueDateText" class="date-text" type="text" inputmode="numeric" autocomplete="off"
-                 placeholder="يوم/شهر/سنة" required aria-label="اكتب تاريخ إصدار التقرير يدويًا">
-          <input id="newReportIssueDate" class="native-date-picker" type="date" tabindex="-1" aria-hidden="true">
-        </div>
         <label for="newLeaveStartDateText">تبدأ من</label>
         <div class="date-entry" dir="ltr">
           <button class="date-picker-button" type="button" data-date-picker="newLeaveStartDate" aria-label="فتح التقويم">
@@ -128,6 +119,15 @@ button:disabled{opacity:.55;cursor:not-allowed}.actions{display:flex;gap:10px;fl
           <input id="newLeaveEndDateText" class="date-text" type="text" inputmode="numeric" autocomplete="off"
                  placeholder="يوم/شهر/سنة" required aria-label="اكتب تاريخ النهاية يدويًا">
           <input id="newLeaveEndDate" class="native-date-picker" type="date" tabindex="-1" aria-hidden="true">
+        </div>
+        <label for="newReportIssueDateText">تاريخ إصدار التقرير</label>
+        <div class="date-entry" dir="ltr">
+          <button class="date-picker-button" type="button" data-date-picker="newReportIssueDate" aria-label="فتح التقويم">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2v4M17 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v14H3V6a2 2 0 0 1 2-2Z"/></svg>
+          </button>
+          <input id="newReportIssueDateText" class="date-text" type="text" inputmode="numeric" autocomplete="off"
+                 placeholder="يوم/شهر/سنة" required aria-label="اكتب تاريخ إصدار التقرير يدويًا">
+          <input id="newReportIssueDate" class="native-date-picker" type="date" tabindex="-1" aria-hidden="true">
         </div>
         <label for="newDurationDays">المدة بالأيام</label>
         <input id="newDurationDays" type="number" min="1" step="1" required placeholder="عدد الأيام">
@@ -170,7 +170,6 @@ const statusNames = {new:'جديد',processing:'قيد المعالجة',complet
 const serviceCodeInput = document.getElementById('newServiceCode');
 const serviceCodeCount = document.getElementById('serviceCodeCount');
 function updateServiceCodeCount() {
-  // السماح بالأرقام فقط، وبحد أقصى 12 رقمًا.
   serviceCodeInput.value = serviceCodeInput.value.replace(/[^0-9]/g, '').slice(0, 12);
   const length = serviceCodeInput.value.length;
   serviceCodeCount.textContent = `${length} / 12 رقمًا`;
@@ -181,7 +180,6 @@ serviceCodeInput.addEventListener('input', updateServiceCodeCount);
 const identityNumberInput = document.getElementById('newIdentityNumber');
 const identityNumberCount = document.getElementById('identityNumberCount');
 function updateIdentityNumberCount() {
-  // السماح بالأرقام فقط، وبحد أقصى 10 أرقام.
   identityNumberInput.value = identityNumberInput.value.replace(/[^0-9]/g, '').slice(0, 10);
   const length = identityNumberInput.value.length;
   identityNumberCount.textContent = `${length} / 10 أرقام`;
@@ -189,7 +187,7 @@ function updateIdentityNumberCount() {
 }
 identityNumberInput.addEventListener('input', updateIdentityNumberCount);
 
-// إدخال التاريخ يدويًا بصيغة يوم/شهر/سنة، أو اختياره من التقويم عند الضغط على الأيقونة فقط.
+// إدخال التاريخ يدويًا بصيغة يوم/شهر/سنة، أو اختياره من التقويم.
 const dateFieldIds = ['newReportIssueDate', 'newLeaveStartDate', 'newLeaveEndDate'];
 function formatDateForInput(isoDate) {
   if (!isoDate) return '';
@@ -197,9 +195,27 @@ function formatDateForInput(isoDate) {
   return `${day}/${month}/${year}`;
 }
 function parseManualDate(value) {
-  const match = value.trim().match(/^(\\d{1,2})[\\/.-](\\d{1,2})[\\/.-](\\d{4})$/);
+  const normalized = value.trim()
+    .replace(/[٠-٩]/g, digit => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)))
+    .replace(/[۰-۹]/g, digit => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)));
+  const match = normalized.match(/^(\d{1,4})[\/.-](\d{1,2})[\/.-](\d{1,4})$/);
   if (!match) return '';
-  const day = Number(match[1]), month = Number(match[2]), year = Number(match[3]);
+
+  let year, month, day;
+  if (match[1].length === 4) {
+    // Also accept YYYY/MM/DD, for example 2026/10/5.
+    year = Number(match[1]);
+    month = Number(match[2]);
+    day = Number(match[3]);
+  } else if (match[3].length === 4) {
+    // Preferred display format: DD/MM/YYYY.
+    day = Number(match[1]);
+    month = Number(match[2]);
+    year = Number(match[3]);
+  } else {
+    return '';
+  }
+
   const date = new Date(Date.UTC(year, month - 1, day));
   if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month - 1 || date.getUTCDate() !== day) return '';
   return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
@@ -379,9 +395,22 @@ document.getElementById('addRequestForm').addEventListener('submit', async event
     return;
   }
   if (!reportIssueDate || !leaveStartDate || !leaveEndDate) {
-    message.textContent = 'يرجى إدخال التواريخ بصيغة يوم/شهر/سنة، أو اختيارها من التقويم.';
+    message.textContent = 'يرجى إدخال التواريخ بصيغة يوم/شهر/سنة بشكل صحيح.';
     return;
   }
+
+  // يسمح بتاريخ "وحتى" وتاريخ إصدار التقرير إذا كانا مساويين لتاريخ "تبدأ من" أو بعده.
+  if (leaveEndDate < leaveStartDate) {
+    message.textContent = 'تاريخ "وحتى" يجب أن يكون مساوياً أو أكبر من تاريخ "تبدأ من".';
+    document.getElementById('newLeaveEndDateText').focus();
+    return;
+  }
+  if (reportIssueDate < leaveStartDate) {
+    message.textContent = 'تاريخ إصدار التقرير يجب أن يكون مساوياً أو أكبر من تاريخ "تبدأ من".';
+    document.getElementById('newReportIssueDateText').focus();
+    return;
+  }
+
   if (!fullName || !Number.isInteger(durationDays) || durationDays < 1 || !doctorName || !jobTitle) {
     message.textContent = 'يرجى تعبئة جميع الحقول بشكل صحيح.';
     return;
@@ -420,7 +449,6 @@ tableArea.addEventListener('click', async event => {
     deleteButton.disabled = true;
     dashboardMessage.textContent = 'جارٍ حذف الطلب...';
     try {
-      // طلب الصفوف المحذوفة حتى لا نعرض نجاحاً وهمياً إذا لم يُحذف أي صف.
       const {data: deletedRows, error} = await db
         .from('sick_leave_requests')
         .delete()
